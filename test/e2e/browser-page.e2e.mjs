@@ -66,6 +66,15 @@ test('open: returns once the page has loaded, so the first snapshot is never emp
   assert.match(await a.ok('browser_snapshot'), /heading "Slow page"/);
 });
 
+test('open: a site that is slow to answer leaves the tab usable, and its page is read once it arrives', async () => {
+  const tab = await open('/slow?ms=14000');
+  // Called before the site has answered: used to fail with "no main frame yet", then and ever after.
+  assert.match(await a.ok('browser_evaluate', { function: '() => location.href', tab }), /about:blank|\/slow/);
+  await sleep(8000);
+  assert.match(await a.ok('browser_snapshot', { tab }), /\/slow\?ms=14000/);
+  assert.match(await a.ok('browser_evaluate', { function: '() => document.body.innerText', tab }), /14000/);
+});
+
 test('navigate: what the page being left logs and requests is not reported for the new page', async () => {
   await open('/leave.html');
   const nav = await a.ok('browser_navigate', { url: url('/slow?ms=800') });

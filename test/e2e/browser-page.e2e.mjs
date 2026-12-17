@@ -75,6 +75,18 @@ test('open: a site that is slow to answer leaves the tab usable, and its page is
   assert.match(await a.ok('browser_evaluate', { function: '() => document.body.innerText', tab }), /14000/);
 });
 
+test('a page in a driven tab can install a service worker', async () => {
+  await open('/form.html');
+  const state = await evaluate(`async () => {
+    const r = await navigator.serviceWorker.register('/sw.js');
+    for (let i = 0; i < 50 && r.active?.state !== 'activated'; i++) await new Promise(f => setTimeout(f, 100));
+    const state = r.active?.state ?? 'never started';
+    await r.unregister();
+    return state;
+  }`);
+  assert.match(state, /activated/);
+});
+
 test('navigate: what the page being left logs and requests is not reported for the new page', async () => {
   await open('/leave.html');
   const nav = await a.ok('browser_navigate', { url: url('/slow?ms=800') });
